@@ -1,0 +1,176 @@
+#----Creating database for notes----
+
+CREATE DATABASE IF NOT EXISTS notes_db;
+USE notes_db;
+
+#--Creating table--
+
+CREATE TABLE IF NOT EXISTS notes(
+note_id INT AUTO_INCREMENT PRIMARY KEY,
+title VARCHAR (255) NOT NULL,
+description TEXT,
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+#--CRUD OPERATION--
+
+#--CREATING notes--
+INSERT INTO notes (title,description) Values('Meeting notes','Discussed Questions for digital marketing roadmap and KPI.');
+
+#--READING notes--
+SELECT note_id,title, description,created_at,updated_at FROM notes; 
+
+#--UPDATING notes--
+UPDATE notes SET title = 'Updating Meeting Notes',description = 'Discussed Q4 marketing strategy and budget.'
+WHERE note_id=1;
+
+#--DELETING notes id--
+DELETE FROM notes WHERE note_id = 1;
+
+
+#--PYTHON ---
+
+import mysql.connector
+from mysql.connector import Error
+
+def get_db_connection():  #--CONNECTING MYSQL--
+    try:
+        connection = mysql.connector.connect(
+            host = 'localhost',
+            user = 'root',
+            password = 'MySQL password', #---used actual password while running code--
+            database = 'notes_db') 
+        if connection.is_connected():
+            return connection
+    except Error as e:
+        print(f"Error connecting to MySQL database:{e}")
+        return None
+
+conn = get_db_connection()
+if conn:
+    print("Succesfully connected to MySQL")
+    conn.close()
+
+#--ADDING new notes to database-
+
+def create_note():
+    print("\nAdd new note")
+    title = input("Enter note title:").strip()
+    if not title:
+        print("Title cannot be empty")
+        return
+
+    description = input("Enter note description:").strip()
+
+    connection = get_db_connection()
+    if connection:
+        try:
+            cursor = connection.cursor()
+            query = "INSERT INTO notes (title,description) VALUES (%s, %s)"
+            cursor.execute(query, (title,description))
+            connection.commit()
+            print("Note added successfully")
+        except Error as e:
+            print(f"Failed to add note:{e}")
+        finally:
+            cursor.close()
+            connection.close()
+
+
+#--RETRIEVING and display notes--
+
+def view_notes():
+    print("\nAll stored notes")
+    connection = get_db_connection()
+    if connection:
+        try:
+            cursor = connection.cursor()
+            
+            query = "SELECT note_id,title,description,created_at,updated_at FROM notes"
+            cursor.execute(query)
+            records = cursor.fetchall()
+            if not records:
+                print("no notes found")
+            else:
+               for row in records:
+                print("_" * 40)
+                print(f"ID:{row[0]}")
+                print(f"Title:{row[1]}")
+                print(f"Content:{row[2]}")
+                print(f"Create At :{row[3]}")
+                print(f"Updated AT:{row[4]}")
+            print("_" * 40)
+        except Error as e:
+            print(f"Failed to fetch notes:{e}")
+        finally:
+             cursor.close()
+             connection.close()
+
+
+#--MODIFYING EXISTING notes--
+
+def update_note():
+    print("\n Update existing note")
+    try:
+        note_id = int(input("Enter the Note ID To update:"))
+    
+    except ValueError:
+        print("Invalid ID! Please enter a valid ID.")
+        return
+    new_title = input("Enter the Title:").strip()
+    new_description = input("Enter new description:").strip()
+
+    if not new_title:
+        print("Title cannot be empty")
+        return
+        
+
+    connection = get_db_connection()
+    if connection:
+        try:
+            cursor= connection.cursor()
+            cursor.execute("SELECT * FROM notes WHERE note_id = %s",(note_id,))
+            if not cursor.fetchone(): 
+                print(f"No note found with ID {note_id}")
+                return
+
+            query = "DELETE FROM notes WHERE note_id = %s"
+            cursor.execute(query,(note_id,))
+            connection.commit()
+            print(f"Note ID {note_id} deleted successfully")
+        except Error as e:
+            print(f"Failed to delete note:{e}")
+        finally:
+            cursor.close()
+            connection.close()
+
+#--MAIN MENU--
+
+def main_menu():
+    while True:
+        print("NOTES SAVER APPLICATION")
+        print("1.Add a new note")
+        print("2.View all notes")
+        print("3.Update a note")
+        print("4.Delete a note")
+        print("5.Exit")
+
+        choice  = input("Select an option(1-5):").strip()
+
+        if choice == '1':
+            create_note()
+        elif choice =='2':
+            view_notes()
+        elif choice =='3':
+            update_note()
+        elif choice =='4':
+            delete_note()
+        elif choice =='5':
+            print("\nThank you for using Notes Saver Application")
+            break
+        else:
+            print("Invalid selection,Please enter  a number from 1 to 5.")
+
+if _name=="main_":
+    main_menu()
